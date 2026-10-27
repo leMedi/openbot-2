@@ -223,9 +223,12 @@ describe('rounds', () => {
 
     const chat = await createGroup(server, [rex!, ana!], 'Status?')
 
-    // The calls run at once: any two of them are posted.
-    expect((await transcript(server, chat.id)).slice(1)).toHaveLength(2)
-    expect(JSON.stringify(requestsOf(server, 'Rex')[1]!.messages.slice(-3))).toContain('at most 2 messages in one turn')
+    // The calls run at once: any two of them are posted, and the third is refused.
+    const posted = (await transcript(server, chat.id)).slice(1)
+    expect(posted).toHaveLength(2)
+    expect(new Set(posted).size).toBe(2)
+    expect(['Rex: One', 'Rex: Two', 'Rex: Three']).toEqual(expect.arrayContaining(posted))
+    expect(JSON.stringify(requestsOf(server, 'Rex')[1]!.messages.slice(-3)).match(/at most 2 messages in one turn/g)).toHaveLength(1)
     expect(lastMessage(requestsOf(server, 'Ana')[1]!)).toContain('Passed')
     expect(server.providers.pendingTurns).toBe(0)
   })

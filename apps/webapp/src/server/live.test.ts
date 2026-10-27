@@ -68,18 +68,14 @@ describe('live sync', () => {
     const [seenByFirst, seenBySecond] = await Promise.all([first.read(idle), second.read(idle)])
 
     const messages = await server.client.chats.messages({ chatId: bot.chatId })
-    expect(messageIds(seenByFirst)).toEqual(messages.map((message) => message.id))
-    expect(messageIds(seenBySecond)).toEqual(messageIds(seenByFirst))
-    expect(seenByFirst.map((event) => event.event.type)).toEqual([
-      'message.created',
-      'chat.updated',
-      'bot.status',
-      'message.created',
-      'chat.updated',
-      'message.created',
-      'chat.updated',
-      'bot.status',
-    ])
+    // The round's two messages post in parallel, as Grok's tool calls run, so their events may come in either order
+    // and interleave; every tab still sees the same events in the same order.
+    expect([...messageIds(seenByFirst)].sort()).toEqual(messages.map((message) => message.id).sort())
+    expect(seenBySecond).toEqual(seenByFirst)
+    const types = seenByFirst.map((event) => event.event.type)
+    expect(types.slice(0, 3)).toEqual(['message.created', 'chat.updated', 'bot.status'])
+    expect(types.slice(3, -1).sort()).toEqual(['chat.updated', 'chat.updated', 'message.created', 'message.created'])
+    expect(types.at(-1)).toBe('bot.status')
   })
 
   it('catches a reconnecting tab up from the last sequence it saw', async () => {
