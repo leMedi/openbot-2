@@ -2,7 +2,7 @@ import { maxAttachments, type ReplyToInfo } from '@openbot/api-contract'
 import { attachmentKind, quotedText, useLive } from '@openbot/client'
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native'
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, useWindowDimensions, View } from 'react-native'
 import { insertDictation, type Selection } from '../lib/dictation/text.ts'
 import { useDictation } from '../lib/dictation/use-dictation.ts'
 import { errorMessage } from '../lib/errors.ts'
@@ -88,6 +88,8 @@ export function Composer({
   const text = draft ? draft.text : (live.drafts.get(chatId) ?? '')
   const setText = (next: string) => (draft ? draft.onText(next) : live.setDraft(chatId, next))
   const [sheet, setSheet] = useState<SheetContent>()
+  // One line of the field at the owner's text size: the height an empty field is held to (see the field's style).
+  const oneLine = Math.max(fieldMinHeight, Math.ceil(fieldLineHeight * useWindowDimensions().fontScale) + fieldPaddingY)
   const room = maxAttachments - files.length
 
   // Dictation: what was said goes in at the cursor and the keyboard comes up to edit it; it's never sent by itself.
@@ -209,7 +211,9 @@ export function Composer({
               cursor.current = nativeEvent.selection
               if (placed) setPlaced(undefined)
             }}
-            style={[styles.field, { color: colors.foreground }]}
+            // Emptied by Send rather than by typing, the field keeps the height its lines had: it isn't measured again
+            // until the next keystroke. Empty, it is one line, whatever it was measured at.
+            style={[styles.field, { color: colors.foreground }, !text && { height: oneLine }]}
           />
           <MicButton onPress={() => void dictation.start()} />
           <Pressable
@@ -231,6 +235,11 @@ export function Composer({
   )
 }
 
+const fieldMinHeight = 34
+const fieldLineHeight = 21
+/** The field's padding above and below its text. */
+const fieldPaddingY = 7 + 6
+
 const styles = StyleSheet.create({
   composer: { paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8 },
   notice: { fontSize: 12, paddingHorizontal: 6, paddingBottom: 4 },
@@ -243,7 +252,7 @@ const styles = StyleSheet.create({
   files: { gap: 6, paddingHorizontal: 2, paddingTop: 2, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   round: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  field: { flex: 1, fontSize: 16, lineHeight: 21, maxHeight: 140, minHeight: 34, paddingTop: 7, paddingBottom: 6, paddingHorizontal: 4 },
+  field: { flex: 1, fontSize: 16, lineHeight: fieldLineHeight, maxHeight: 140, minHeight: fieldMinHeight, paddingTop: 7, paddingBottom: 6, paddingHorizontal: 4 },
   thumb: { width: 56, height: 56, borderRadius: 10, overflow: 'hidden' },
   thumbImage: { flex: 1 },
   thumbRemove: { position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: '#000000a0', alignItems: 'center', justifyContent: 'center' },
