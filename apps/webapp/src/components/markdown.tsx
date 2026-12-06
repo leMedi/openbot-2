@@ -5,7 +5,8 @@ import remarkGfm from 'remark-gfm'
 const components: Components = {
   p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
   a: ({ children, href }) => (
-    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+    // A link in a message is text to copy, unlike the app's own links, whose labels the theme keeps from being selected.
+    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2 select-text">
       {children}
     </a>
   ),
